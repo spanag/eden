@@ -208,7 +208,7 @@ cmd_my_build_scripts = GetBuildScriptsExcept(binary_scripts)
 
 if config_options.no_eden_exe:
     # Python only wheel, in case eden is installed and in PATH by other means
-    cmd_my_bdist_wheel = wheel.bdist_wheel.bdist_wheel
+    cmd_my_bdist_wheel = _bdist_wheel
     cmd_my_install = distutils.command.install.install
     my_distclass = setuptools.dist.Distribution
     zip_safe = True
