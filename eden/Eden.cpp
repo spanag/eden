@@ -530,7 +530,7 @@ struct CompartmentDiscretization{
 	
 	// for each segment(seg_seq), keep a list of the compartments it spans, and up to which fractionAlong it spans them.
 	// (Implicitly, the first compartment in the list contains the start of the segment ie where fractionAlong = 0.)
-	// NB: Each segment overlapping a cable is fully contained by it, thus it 
+	// NB: Each segment overlapping a cable is fully contained by it, thus it cannot be shared between cables,
 	std::vector< std::vector<int32_t> >segment_to_compartment_seq; 
 	std::vector< std::vector<Real> >segment_to_compartment_fractionAlong;
 	// for each compartment, keep a list of the segments it contains, and fractionAlong for beginning and end.
@@ -542,7 +542,7 @@ struct CompartmentDiscretization{
 	// Also keep the tree-parent relationships, for they are not immediately clear without re-analysing cables
 	std::vector<int32_t>tree_parent_per_compartment; //-1 for root
 	
-	// Moreover keep track of the stated cables and their associasted compartments with representative lengths along
+	// Moreover keep track of the stated cables and their associated compartments with representative lengths along
 	std::map<Int, std::vector<int32_t> > cable_to_compartments_id; // by cable group_seq
 	std::map<Int, std::vector<Real> > cable_to_compartments_fraction_along; // NB: along the cable, not the segment or compartment
 	std::vector<int32_t> compartment_to_cable_seq; // right now we just track if a compartment is the first in a cable, to mimic NEURON's behaviour
@@ -555,7 +555,7 @@ struct CompartmentDiscretization{
 	// Get the comp_seq which contains the fractionAlong across seg_seq (for this abstract mapping; layout in memory could be different)
 	int32_t GetCompartmentForSegmentLocation(Int seg_seq, Real fractionAlong) const {
 		// printf("Compartment for seg_seq %d fractionAlong %g \n", (int)seg_seq, fractionAlong );
-		// There is a possibillity for fractionAlong to deviate due to roundoff, perhaps the value could be clipped instead
+		// There is a possibility for fractionAlong to deviate due to roundoff, perhaps the value could be clipped instead
 		assert( (0 <= fractionAlong) && (fractionAlong <= 1) );
 		
 		// the correct compartment is the first whose ending fractionAlong exceeds (thus it overlaps) the target fractionAlong
@@ -919,7 +919,7 @@ bool GetCompartmentDiscretizationForCellType(const Morphology &morph, Compartmen
 		for( int comp_seq = first_comp_on_cable + 1; comp_seq < first_comp_on_cable + cable_nseg; comp_seq++){
 			tree_parent_per_compartment[comp_seq] = comp_seq - 1;
 		}
-		// For the first compartment, use the parent of the first seg of the fisrt compartment
+		// For the first compartment, use the parent of the first seg of the first compartment
 		// (the first seg should, of course, be included in the first compartment starting from fractionAlong = 0)
 		Int first_seg_on_cable = compartment_to_segment_seq[first_comp_on_cable][0];
 		
@@ -1058,7 +1058,7 @@ bool GetCellPassiveCableProperties(
 	// But in principle, the proper way to ensure that mechnaism are applied to a specific compartment is to make an explicit semgment to represent the compartment.
 	
 	// process connectivity
-	printf("\tAnalyzing internal connectivity...\n");
+	if(verbose) printf("\tAnalyzing internal connectivity...\n");
 	for( Int comp_seq = 0; comp_seq < number_of_compartments; comp_seq++ ){
 		const auto comp_parent = comp_disc.tree_parent_per_compartment[comp_seq];
 		
@@ -1070,7 +1070,7 @@ bool GetCellPassiveCableProperties(
 	}
 	
 	// process geometry of morphology
-	printf("\tAnalyzing geometry...\n");
+	if(verbose) printf("\tAnalyzing geometry...\n");
 	for( int comp_seq = 0; comp_seq < number_of_compartments; comp_seq++ ){
 		
 		auto &comp_length = compartment_lengths[comp_seq];
@@ -1115,7 +1115,7 @@ bool GetCellPassiveCableProperties(
 		
 		if( comp_parent < 0 ){
 				// well, Neuron assumes the *proximal edge* of a compartment to be the beginning of "Path length from root",
-				// (thus diastnnce(comp0) = comp0_length/2) rather than the middle of the compartment (in which case it would be disctance(comp0) = 0).
+				// (thus distance(comp0) = comp0_length/2) rather than the middle of the compartment (in which case it would be distance(comp0) = 0).
 				// compartment_path_length_from_root[comp_seq] = 0;
 				compartment_path_length_from_root[comp_seq] = (compartment_lengths[comp_seq] / 2);
 				
@@ -1128,7 +1128,7 @@ bool GetCellPassiveCableProperties(
 	}
 	
 	// process passive biophysics
-	printf("\tAnalyzing cable equation...\n");
+	if(verbose) printf("\tAnalyzing cable equation...\n");
 	// membrane specific capacitance, axial resistivity for every segment, sample them to integrate capacitance and resistance for each compartment.		
 	// d_lambda rule can also be calculated from Cm and Ra (NEURON book, chapter 5)
 	std::vector<Real> segment_Cm_(morph.segments.contents.size(), NAN);
@@ -1251,26 +1251,19 @@ bool GetCellPassiveCableProperties(
 				auto seg_to_extrapolated = seg_from;
 				seg_to_extrapolated.y += seg_to.d;
 				const Morphology::Segment::Point3DWithDiam seg_midpoint = LerpPt3d(seg.proximal, seg_to_extrapolated, 0.5);
-				
-				if(verbose){
-					printf("\t zero length segment\n" );
-				}
+				if(verbose) printf("\t zero length segment\n" );
 				
 				comp_axial_resistance_proximal += GetFrustumResistance( Ra, seg_from, seg_midpoint);
 				comp_axial_resistance_distal   += GetFrustumResistance( Ra, seg_midpoint, seg_to_extrapolated  );
 			}
 			else if( running_comp_length + comp_fragment_length < comp_midpoint_length ){
 				// whole part of seg belongs to the proximal half
-				if(verbose){
-					printf("\t proximal half\n" );
-				}
+				if(verbose) printf("\t proximal half\n" );
 				comp_axial_resistance_proximal += GetFrustumResistance( Ra, seg_from, seg_to);
 			}
 			else if( comp_midpoint_length <= running_comp_length ){
 				// whole part of seg belongs to the distal half
-				if(verbose){
-					printf("\t distal half\n" );
-				}
+				if(verbose) printf("\t distal half\n" );
 				comp_axial_resistance_distal   += GetFrustumResistance( Ra, seg_from, seg_to);
 			}
 			else{
@@ -1286,9 +1279,7 @@ bool GetCellPassiveCableProperties(
 				
 				const Morphology::Segment::Point3DWithDiam seg_midpoint = LerpPt3d(seg_from, seg_to, compartment_midpoint_fragment_fraction);
 				
-				if(verbose){
-					printf("\t midpoint: fragment fraction %g\n", compartment_midpoint_fragment_fraction );
-				}
+				if(verbose) printf("\t midpoint: fragment fraction %g\n", compartment_midpoint_fragment_fraction );
 				
 				comp_axial_resistance_proximal += GetFrustumResistance( Ra, seg_from, seg_midpoint);
 				comp_axial_resistance_distal   += GetFrustumResistance( Ra, seg_midpoint, seg_to  );
@@ -1330,28 +1321,52 @@ bool GetCellPassiveCableProperties(
 		const float d_lambda = 0.1;
 		// XXX why is this 0.9 factor here again ?? not a fixme since it matches the formula in NEURON
 		float nseg_factor = ( compartment_lambda / d_lambda ) + 0.9;
-		if( verbose ){
-		printf("nseg %.9f\n", nseg_factor);
-		}
+		if( verbose ) printf("nseg %.9f\n", nseg_factor);
+		
 		int nseg = int( nseg_factor / 2 ) * 2 + 1 ; //really should be odd, to avoid midpoint shenanigans
 		(void) nseg; // It is useful as a diagnostic to show for modellers. subdivision perhaps LATER, but it would be better to use a separate neuron design tool for that
 		
 		// also take advantage of comp_seq order to resolve resistance with parent as well
 		auto comp_parent = comp_disc.tree_parent_per_compartment[comp_seq];
 		if(comp_parent >= 0){
-			auto &resistance_to_parent = inter_compartment_axial_resistance[comp_seq];
-			
-			// special case: if the compartment is the first of its cable, omit parent compartment's distal resistance to match NEURON's behaviour.
-			// It can be important when the parent's resistance to proximal end is a lot (for eg a long compartment, or even a soma tapered to zero at its ends!)
-			// see how parent-side resistance is zero for the first compartment of a child section here:
+			// if the compartment is the first of its cable, special rules apply to match NEURON's behaviour.
+			// This can be important when the parent's resistance to proximal end is a lot (for eg a long compartment, or even a soma tapered to zero at its ends!)
+			// see how it's done in Neuron here:
 			// rright starts from zero and then has half of the previous compartment: https://github.com/neuronsimulator/nrn/blob/9.0.1/src/nrnoc/treeset.cpp#L783
-			const auto cable_seq = comp_disc.compartment_to_cable_seq[comp_seq];
-			if(
-				cable_seq >= 0 
-				&& comp_disc.cable_to_compartments_id.count(cable_seq) > 0
-				&& comp_disc.cable_to_compartments_id.at(cable_seq)[0] == comp_seq
-			)    resistance_to_parent = comp_axial_resistance_proximal;
-			else resistance_to_parent = comp_axial_resistance_proximal + compartment_axial_resistance_distal[comp_parent];
+			// thus nrn_area_ri sets rright correctly to 0, when the section is attached to parent's end pseudo node - since that's linked to last parent compartment by the last parent rright as seen on https://github.com/neuronsimulator/nrn/blob/9.0.1/src/nrnoc/treeset.cpp#L804
+			// neuron finds parent through nrn_parent_info https://github.com/neuronsimulator/nrn/blob/9.0.1/src/nrnoc/cabcode.cpp#L615 and nrn_parent_info is https://github.com/neuronsimulator/nrn/blob/9.0.1/src/nrnoc/cabcode.cpp#L1589
+			// thus the correct answer is: include parent compartment's distal half to coupling with a child's first compartment, but only if the child's proximal is attached to parent(1.0); or include parent compartment's proximal half, but only if attached to parent(0.0).
+			// LATER add the resistance over distal(0.5...fractionAlongComp) if >.5, or parent's distal + proximal(0...fractionAlongComp) if <.5, for an even finer approximation than Neuron's.
+			
+			const auto        cable_seq = comp_disc.compartment_to_cable_seq[comp_seq   ];
+			const auto parent_cable_seq = comp_disc.compartment_to_cable_seq[comp_parent];
+			const Morphology::Segment &my_first_seg = morph.segments.atSeq(comp_disc.compartment_to_segment_seq[comp_seq][0]);
+			
+			bool i_am_first_in_cable = cable_seq < 0
+				|| comp_disc.cable_to_compartments_id.at(cable_seq)[0] == comp_seq;
+			
+			bool parent_is_cable_start = (my_first_seg.fractionAlong == 0) && (
+				(parent_cable_seq < 0) // comp is a lone segment
+				|| (
+					comp_disc.cable_to_compartments_id.at(parent_cable_seq)[0] == comp_parent
+					&& comp_disc.compartment_to_segment_seq.at(comp_parent)[0] == my_first_seg.parent
+				)
+			);
+			bool parent_is_cable_end = (my_first_seg.fractionAlong == 1) && (
+				(parent_cable_seq < 0) // comp is a lone segment
+				|| (
+					comp_disc.cable_to_compartments_id.at(parent_cable_seq).back() == comp_parent
+					&& comp_disc.compartment_to_segment_seq.at(comp_parent).back() == my_first_seg.parent
+				)
+			);
+			
+			auto parent_side_resistance = 
+				  (!i_am_first_in_cable ) ? compartment_axial_resistance_distal  [comp_parent] // follows prev comp
+				: (parent_is_cable_end  ) ? compartment_axial_resistance_distal  [comp_parent] // attached to end of comp
+				: (parent_is_cable_start) ? compartment_axial_resistance_proximal[comp_parent] // attached to start of comp
+				: 0 ; // attached to internal voltage node (midpoint) of cable
+			
+			inter_compartment_axial_resistance[comp_seq] = parent_side_resistance + comp_axial_resistance_proximal;
 		}
 		else{
 			inter_compartment_axial_resistance[comp_seq] = NAN;
@@ -1371,7 +1386,6 @@ bool GetCellPassiveCableProperties(
 		auto resistance = inter_compartment_axial_resistance[comp_seq];
 		if(!( std::isfinite(resistance) && resistance > 0 )){
 			// TODO prettier printing, though it shouldn't happen
-			
 			printf("internal error: Conductance between compartments %d, %d is undefined \n", 
 			(int) comp_seq, (int) comp_parent );
 			return false;

@@ -38,7 +38,7 @@ pyoxipng # for compressing figures
 
 trimesh
 
-k3d[dev, examples]
+k3d[dev, examples] < 3
 
 ipyvolume
 #numpy > 2

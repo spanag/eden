@@ -24,6 +24,18 @@ def RunTests(
 test_nml_dir = 'neuroml/'
 tests = [
 {
+	'type': 'validate_vs_neuron',
+	'sim_file': test_nml_dir + 'LEMS_EdenTest_TreeDiscretisation.xml',
+	'validation_criteria': {
+		'Pop_Unified/0/Tree_Unified/0/v'        : { 'type': 'box', 'dt': 0.000000, 'dv': 0.001000 },
+		'Pop_Unified/0/Tree_Unified/1/v'        : { 'type': 'box', 'dt': 0.000000, 'dv': 0.003000 },
+		'Pop_Unified/0/Tree_Unified/2/v'        : { 'type': 'box', 'dt': 0.000000, 'dv': 0.004200 },
+		'Pop_Subdivided/0/Tree_Subdivided/0/v'  : { 'type': 'box', 'dt': 0.000000, 'dv': 0.000490 },
+		'Pop_Subdivided/0/Tree_Subdivided/1/v'  : { 'type': 'box', 'dt': 0.000000, 'dv': 0.000500 },
+		'Pop_Subdivided/0/Tree_Subdivided/2/v'  : { 'type': 'box', 'dt': 0.000000, 'dv': 0.002000 },
+	},
+},
+{
 	'type': 'smoke_test',
 	'sim_file': test_nml_dir + 'LEMS_EdenTest_PassiveCompartment.xml',
 },

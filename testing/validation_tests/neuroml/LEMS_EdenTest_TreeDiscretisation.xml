@@ -1,0 +1,41 @@
+
+<Lems>
+
+<!-- Specify which component to run -->
+    <Target component="sim1"/>
+
+<!-- Include core NeuroML2 ComponentType definitions -->
+    <Include file="Cells.xml"/>
+    <Include file="Networks.xml"/>
+    <Include file="Simulation.xml"/>
+
+    <!-- Main NeuroML2 content. -->
+
+    <!-- Including file with a <neuroml> root, a "real" NeuroML 2 file -->
+    <Include file="EdenTest_TreeDiscretisation.nml"/>
+
+    <!-- End of NeuroML2 content -->
+
+
+    <Simulation id="sim1" length="100.30ms" step="0.025ms" target="EdenTest_TreeDiscretisation">
+		
+		<!-- add logging for headless sims --> 
+		f
+		<OutputFile id="first" fileName="results.gen.txt">
+            
+            <!-- The voltage trajectories between the implicitly merged segments (through sao864921383 nseg = 1 or missing) should be very sensitive to fractionAlong and placement of point processes -->
+			<OutputColumn id="v_Uni_0" quantity="Pop_Unified/0/Tree_Unified/0/v"/>
+            <OutputColumn id="v_Uni_1" quantity="Pop_Unified/0/Tree_Unified/1/v"/>
+			<OutputColumn id="v_Uni_2" quantity="Pop_Unified/0/Tree_Unified/2/v"/>
+            
+            <!-- The voltage trajectories between the subdivided segments (through sao864921383 nseg) should be less sensitive to fractionAlong and placement of point processes -->
+            <!-- unfortunately fractionAlong can't be encoded in paths atm, thus all LEMS paths implicitly point to frctionAlong = 0.5 -->
+			<OutputColumn id="v_Sub_0" quantity="Pop_Subdivided/0/Tree_Subdivided/0/v"/>
+            <OutputColumn id="v_Sub_1" quantity="Pop_Subdivided/0/Tree_Subdivided/1/v"/>
+			<OutputColumn id="v_Sub_2" quantity="Pop_Subdivided/0/Tree_Subdivided/2/v"/>
+            
+		</OutputFile>
+    
+    </Simulation>
+
+</Lems>

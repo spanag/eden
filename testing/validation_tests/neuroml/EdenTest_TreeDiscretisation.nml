@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<neuroml xmlns="http://www.neuroml.org/schema/neuroml2"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://www.neuroml.org/schema/neuroml2 ../Schemas/NeuroML2/NeuroML_v2beta4.xsd"
+         id=" NML_EdenTestNetwork1">
+
+    <!-- Example of an isolated, passive compartment; minimal sanity check --> 
+
+	<ionChannelHH id="passiveChan" conductance="10pS">
+		<notes>Leak conductance</notes>
+	</ionChannelHH>
+    
+	<cell id="Tree_Unified"><!-- biophysicalProperties="bioPhys_Passive" -->
+        <morphology id="Morph_Unified">
+            <segment id ="0" name="Axon_0">
+                <proximal x="0" y="0" z="0" diameter="10"/>
+                <distal x="100" y="0" z="0" diameter="10"/>
+            </segment>
+            <segment id ="1" name="Axon_1">
+                <parent segment="0"/>
+                <distal x="100" y="70" z="0" diameter="5"/>
+            </segment>
+            <segment id ="2" name="Axon_2">
+                <parent segment="1"/>
+                <distal x="100" y="-70" z="0" diameter="2"/>
+            </segment>
+            <!-- implicitly nseg = 1 for each -->
+        </morphology>
+        <biophysicalProperties id="bioPhys_Passive"> <!-- replicated for the neuron converter's sake -->
+            <membraneProperties>
+                <channelDensity id="leak" ionChannel="passiveChan" condDensity="3.0 S_per_m2" erev="-0mV" ion="non_specific"/> 
+                <specificCapacitance value="1.0 uF_per_cm2"/>
+                <initMembPotential value="-0mV" />
+            </membraneProperties>
+            <intracellularProperties>
+                <resistivity value="10 kohm_cm"/>   
+            </intracellularProperties>
+        </biophysicalProperties>
+    </cell>
+    <cell id="Tree_Subdivided" ><!-- biophysicalProperties="bioPhys_Passive" -->
+        <morphology id="Morph_Subdivided">
+            <segment id ="0" name="Axon_0">
+                <proximal x="0" y="0" z="0" diameter="10"/>
+                <distal x="100" y="0" z="0" diameter="10"/>
+            </segment>
+            <segment id ="1" name="Axon_1">
+                <parent segment="0"/>
+                <distal x="100" y="70" z="0" diameter="5"/>
+            </segment>
+            <segment id ="2" name="Axon_2">
+                <parent segment="1"/>
+                <distal x="100" y="-70" z="0" diameter="2"/>
+            </segment>
+            <segmentGroup id="seg0" neuroLexId="sao864921383"> 
+                <property tag="numberInternalDivisions" value="10"/>
+                <member segment="0"/>
+            </segmentGroup>
+            <segmentGroup id="seg1" neuroLexId="sao864921383"> 
+                <property tag="numberInternalDivisions" value="10"/>
+                <member segment="1"/>
+            </segmentGroup>
+            <segmentGroup id="seg2" neuroLexId="sao864921383"> 
+                <property tag="numberInternalDivisions" value="10"/>
+                <member segment="2"/>
+            </segmentGroup>
+        </morphology>
+        
+        <biophysicalProperties id="bioPhys_Passive"> 
+            <membraneProperties>
+                <channelDensity id="leak" ionChannel="passiveChan" condDensity="3.0 S_per_m2" erev="-0mV" ion="non_specific"/> 
+                <specificCapacitance value="1.0 uF_per_cm2"/>
+                <initMembPotential value="-0mV" />
+            </membraneProperties>
+            <intracellularProperties>
+                <resistivity value="1 kohm_cm"/>   
+            </intracellularProperties>
+        </biophysicalProperties>
+    </cell>
+    
+    <pulseGenerator id="pulseGen0" delay="10ms" duration="8ms" amplitude="0.2nA"/>
+    <pulseGenerator id="pulseGen1" delay="40ms" duration="8ms" amplitude="0.2nA"/>
+    <pulseGenerator id="pulseGen2" delay="70ms" duration="8ms" amplitude="0.2nA"/>
+    
+    <network id="EdenTest_TreeDiscretisation">
+
+        <population id="Pop_Unified" component="Tree_Unified" size="1" />
+        <population id="Pop_Subdivided" component="Tree_Subdivided" size="1" />
+        
+        <inputList id="stimInput_Unified_0" component="pulseGen0" population="Pop_Unified">
+            <input id="0" target="../Pop_Unified/0/Tree_Unified" segmentId="0" destination="synapses"/>
+        </inputList>
+        <inputList id="stimInput_Unified_1" component="pulseGen1" population="Pop_Unified">
+            <input id="0" target="../Pop_Unified/0/Tree_Unified" segmentId="1" destination="synapses"/>
+        </inputList>
+        <inputList id="stimInput_Unified_2" component="pulseGen2" population="Pop_Unified">
+            <input id="0" target="../Pop_Unified/0/Tree_Unified" segmentId="2" destination="synapses"/>
+        </inputList>
+        
+        <inputList id="stimInput_Subdivided_0" component="pulseGen0" population="Pop_Subdivided">
+            <input id="0" target="../Pop_Subdivided/0/Tree_Subdivided" segmentId="0"  destination="synapses"/>
+        </inputList>
+        <inputList id="stimInput_Subdivided_1" component="pulseGen1" population="Pop_Subdivided">
+            <input id="0" target="../Pop_Subdivided/0/Tree_Subdivided" segmentId="1"  destination="synapses"/>
+        </inputList>
+        <inputList id="stimInput_Subdivided_2" component="pulseGen2" population="Pop_Subdivided">
+            <input id="0" target="../Pop_Subdivided/0/Tree_Subdivided" segmentId="2" destination="synapses"/>
+        </inputList>
+        <!-- LATER check stim on end as well, here or in the cable discretisation test -->
+    </network>
+</neuroml>
+
